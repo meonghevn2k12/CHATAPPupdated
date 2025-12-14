@@ -3,18 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat App Đơn Giản</title>
+    <title>Chat App Đẹp Mắt</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
     <style>
-        body { font-family: Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 20px; }
-        .chat-container { max-width: 600px; margin: auto; background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); overflow: hidden; }
-        #messages { list-style: none; padding: 20px; margin: 0; height: 400px; overflow-y: auto; background: #e9eff5; }
-        #messages li { padding: 10px; margin-bottom: 10px; border-radius: 5px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        #messages li strong { color: #007bff; }
-        form { display: flex; padding: 10px; background: #fff; }
-        input[type="text"] { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px 0 0 5px; outline: none; }
-        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 0 5px 5px 0; cursor: pointer; }
+        body { font-family: 'Roboto', sans-serif; background: linear-gradient(135deg, #e9eff5, #d0e0f0); margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .chat-container { max-width: 700px; width: 100%; background: white; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden; }
+        #messages { list-style: none; padding: 20px; margin: 0; height: 500px; overflow-y: auto; background: #f8fbff; }
+        #messages li { padding: 12px 15px; margin-bottom: 15px; border-radius: 10px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); animation: fadeIn 0.3s ease-in; display: flex; align-items: center; }
+        #messages li .avatar { width: 35px; height: 35px; border-radius: 50%; margin-right: 10px; font-size: 16px; color: white; display: flex; justify-content: center; align-items: center; font-weight: 500; }
+        #messages li .content { flex: 1; }
+        #messages li strong { color: #007bff; font-weight: 500; }
+        #messages li .time { color: #888; font-size: 12px; margin-left: 10px; }
+        form { display: flex; padding: 15px; background: #fff; border-top: 1px solid #eee; }
+        input[type="text"] { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 25px 0 0 25px; outline: none; font-size: 16px; }
+        button { padding: 12px 25px; background: #007bff; color: white; border: none; border-radius: 0 25px 25px 0; cursor: pointer; transition: background 0.3s; }
         button:hover { background: #0056b3; }
-        .info { text-align: center; color: #888; font-size: 12px; padding: 10px; }
+        .info { text-align: center; color: #888; font-size: 13px; padding: 10px; background: #f0f4f8; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 600px) { .chat-container { border-radius: 0; box-shadow: none; } #messages { height: calc(100vh - 150px); } }
     </style>
     <script src="/socket.io/socket.io.js"></script>
 </head>
@@ -25,13 +31,25 @@
             <input id="input" autocomplete="off" placeholder="Nhập tin nhắn...">
             <button>Gửi</button>
         </form>
-        <div class="info">Tin nhắn sẽ tự xóa sau 5 phút. Ai có link đều chat được.</div>
+        <div class="info">Tin nhắn tự xóa sau 5 phút. Ai có link đều chat được. Nhập tên để hiển thị.</div>
     </div>
     <script>
         const socket = io();
         const messages = document.getElementById('messages');
         const form = document.getElementById('form');
         const input = document.getElementById('input');
+
+        // Prompt nhập tên khi connect
+        let username = prompt('Nhập tên của bạn (hoặc để trống dùng Anonymous):');
+        if (!username || username.trim() === '') username = 'Anonymous';
+
+        // Tạo màu avatar ngẫu nhiên dựa trên tên
+        function getAvatarColor(name) {
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            return `hsl(${hash % 360}, 70%, 60%)`;
+        }
+        const avatarColor = getAvatarColor(username);
 
         // Load tin nhắn cũ
         socket.on('load messages', (msgs) => {
@@ -52,14 +70,21 @@
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             if (input.value) {
-                socket.emit('chat message', { text: input.value, time: new Date().toLocaleTimeString() });
+                const msg = { username, text: input.value, time: new Date().toLocaleTimeString(), color: getAvatarColor(username) };
+                socket.emit('chat message', msg);
                 input.value = '';
             }
         });
 
         function appendMessage(msg) {
             const item = document.createElement('li');
-            item.innerHTML = `<strong>${msg.time}:</strong> ${msg.text}`;
+            item.innerHTML = `
+                <div class="avatar" style="background-color: ${msg.color};">${msg.username[0].toUpperCase()}</div>
+                <div class="content">
+                    <strong>${msg.username}</strong> <span class="time">${msg.time}</span><br>
+                    ${msg.text}
+                </div>
+            `;
             messages.appendChild(item);
             messages.scrollTop = messages.scrollHeight;
         }
